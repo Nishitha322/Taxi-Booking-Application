@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - CabGo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="navbar-container"></header>
+
+    <div class="auth-wrapper">
+        <div class="card auth-card" style="max-width: 550px;">
+            <div class="auth-header">
+                <h2>Join CabGo</h2>
+                <p>Register a new account to get started</p>
+            </div>
+
+            <!-- Registration Type Switcher -->
+            <div class="role-selector" style="margin-bottom: 2rem;">
+                <button type="button" class="role-btn active" id="btn-customer-reg">Register as Customer</button>
+                <button type="button" class="role-btn" id="btn-driver-reg">Register as Driver</button>
+            </div>
+
+            <!-- Customer Registration Form -->
+            <form id="customer-form">
+                <div class="form-group">
+                    <label for="c-name">Full Name</label>
+                    <input type="text" id="c-name" class="form-control" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="c-email">Email Address</label>
+                    <input type="email" id="c-email" class="form-control" placeholder="john@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="c-phone">Phone Number</label>
+                    <input type="tel" id="c-phone" class="form-control" placeholder="9876543210" required>
+                </div>
+                <div class="form-group">
+                    <label for="c-address">Address</label>
+                    <input type="text" id="c-address" class="form-control" placeholder="Hyderabad, India" required>
+                </div>
+                <div class="form-group">
+                    <label for="c-password">Password</label>
+                    <input type="password" id="c-password" class="form-control" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Create Customer Account</button>
+            </form>
+
+            <!-- Driver Registration Form (Hidden by default) -->
+            <form id="driver-form" style="display:none;">
+                <div class="form-group">
+                    <label for="d-name">Driver Full Name</label>
+                    <input type="text" id="d-name" class="form-control" placeholder="Ramesh Kumar" required>
+                </div>
+                <div class="form-group">
+                    <label for="d-email">Email Address</label>
+                    <input type="email" id="d-email" class="form-control" placeholder="ramesh@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="d-phone">Phone Number</label>
+                    <input type="tel" id="d-phone" class="form-control" placeholder="9988776655" required>
+                </div>
+                <div class="form-group">
+                    <label for="d-license">License Number</label>
+                    <input type="text" id="d-license" class="form-control" placeholder="DL123456789" required>
+                </div>
+                <div class="form-group">
+                    <label for="d-experience">Years of Experience</label>
+                    <input type="number" id="d-experience" class="form-control" placeholder="5" min="1" max="50" required>
+                </div>
+                <div class="form-group">
+                    <label for="d-password">Password</label>
+                    <input type="password" id="d-password" class="form-control" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">Register as Driver</button>
+            </form>
+
+            <div class="auth-footer">
+                Already have an account? <a href="login.html">Sign In</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const btnCustomer = document.getElementById('btn-customer-reg');
+            const btnDriver = document.getElementById('btn-driver-reg');
+            const customerForm = document.getElementById('customer-form');
+            const driverForm = document.getElementById('driver-form');
+
+            // Form Toggle
+            btnCustomer.addEventListener('click', () => {
+                btnCustomer.classList.add('active');
+                btnDriver.classList.remove('active');
+                customerForm.style.display = 'block';
+                driverForm.style.display = 'none';
+            });
+
+            btnDriver.addEventListener('click', () => {
+                btnCustomer.classList.remove('active');
+                btnDriver.classList.add('active');
+                customerForm.style.display = 'none';
+                driverForm.style.display = 'block';
+            });
+
+            // Customer Submit Handler
+            customerForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const body = {
+                    full_name: document.getElementById('c-name').value,
+                    email: document.getElementById('c-email').value,
+                    phone: document.getElementById('c-phone').value,
+                    address: document.getElementById('c-address').value,
+                    password: document.getElementById('c-password').value
+                };
+
+                try {
+                    await apiFetch('/customers/add/', {
+                        method: 'POST',
+                        body
+                    });
+                    showToast('Customer registered successfully!', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 1200);
+                } catch (error) {
+                    // Handled by apiFetch
+                }
+            });
+
+            // Driver Submit Handler
+            driverForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const body = {
+                    driver_name: document.getElementById('d-name').value,
+                    email: document.getElementById('d-email').value,
+                    phone: document.getElementById('d-phone').value,
+                    license_number: document.getElementById('d-license').value,
+                    experience: parseInt(document.getElementById('d-experience').value),
+                    availability: 'Available', // default to available
+                    password: document.getElementById('d-password').value
+                };
+
+                try {
+                    // Create driver
+                    const driver = await apiFetch('/drivers/add/', {
+                        method: 'POST',
+                        body
+                    });
+                    
+                    // Automatically register a sample vehicle for them since drivers need vehicles
+                    await apiFetch('/vehicles/add/', {
+                        method: 'POST',
+                        body: {
+                            driver_name: driver.driver_name,
+                            vehicle_type: 'Sedan',
+                            vehicle_number: 'TS-' + Math.floor(10 + Math.random() * 90) + '-AB-' + Math.floor(1000 + Math.random() * 9000),
+                            seating_capacity: 4,
+                            model: 'Sedan (Standard)'
+                        }
+                    });
+
+                    showToast('Driver registered successfully!', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 1200);
+                } catch (error) {
+                    // Handled by apiFetch
+                }
+            });
+        });
+    </script>
+</body>
+</html>

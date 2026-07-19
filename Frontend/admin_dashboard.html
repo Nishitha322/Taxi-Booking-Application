@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - CabGo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="navbar-container"></header>
+
+    <main class="container" style="max-width: 1400px;">
+        <div class="admin-layout">
+            <!-- Sidebar Navigation -->
+            <div class="sidebar-menu card">
+                <h3 style="margin-bottom: 1.5rem; font-size: 1.1rem; text-transform: uppercase; color: var(--text-muted);">Modules</h3>
+                <button class="sidebar-btn active" data-target="customers-panel">👥 Customers</button>
+                <button class="sidebar-btn" data-target="drivers-panel">🚕 Drivers</button>
+                <button class="sidebar-btn" data-target="vehicles-panel">🚘 Vehicles</button>
+                <button class="sidebar-btn" data-target="bookings-panel">📅 Bookings</button>
+                <button class="sidebar-btn" data-target="payments-panel">💳 Payments</button>
+            </div>
+
+            <!-- Main Panel Content -->
+            <div class="card" style="min-height: 70vh;">
+                
+                <!-- ================= CUSTOMERS PANEL ================= -->
+                <div id="customers-panel" class="admin-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Manage <span class="gradient-text">Customers</span></h2>
+                            <p style="color:var(--text-muted); font-size:0.9rem;">View, register and update customer profiles</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openAddModal('customer')">+ Add Customer</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Full Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Address</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customers-table-rows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ================= DRIVERS PANEL ================= -->
+                <div id="drivers-panel" class="admin-panel" style="display:none;">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Manage <span class="gradient-text">Drivers</span></h2>
+                            <p style="color:var(--text-muted); font-size:0.9rem;">View, add and edit driver logs and availability</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openAddModal('driver')">+ Add Driver</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Driver Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>License</th>
+                                    <th>Experience</th>
+                                    <th>Availability</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="drivers-table-rows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ================= VEHICLES PANEL ================= -->
+                <div id="vehicles-panel" class="admin-panel" style="display:none;">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Manage <span class="gradient-text">Vehicles</span></h2>
+                            <p style="color:var(--text-muted); font-size:0.9rem;">Link and manage vehicle models with driver profiles</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openAddModal('vehicle')">+ Add Vehicle</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Driver Name</th>
+                                    <th>Model</th>
+                                    <th>Type</th>
+                                    <th>Number</th>
+                                    <th>Seating Capacity</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vehicles-table-rows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ================= BOOKINGS PANEL ================= -->
+                <div id="bookings-panel" class="admin-panel" style="display:none;">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Manage <span class="gradient-text">Bookings</span></h2>
+                            <p style="color:var(--text-muted); font-size:0.9rem;">Monitor trip requests, driver routing, and statuses</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openAddModal('booking')">+ Add Booking</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Customer</th>
+                                    <th>Driver</th>
+                                    <th>Pickup ➔ Drop</th>
+                                    <th>Date</th>
+                                    <th>Fare</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bookings-table-rows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ================= PAYMENTS PANEL ================= -->
+                <div id="payments-panel" class="admin-panel" style="display:none;">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Manage <span class="gradient-text">Payments</span></h2>
+                            <p style="color:var(--text-muted); font-size:0.9rem;">Track all payment logs, methods, and status codes</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openAddModal('payment')">+ Add Payment</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Booking ID</th>
+                                    <th>Customer</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Status</th>
+                                    <th>Txn ID</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payments-table-rows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Unified Modal for CRUD Actions -->
+    <div class="modal" id="crud-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <h3 id="modal-title" style="margin-bottom:1.5rem;">Add Entity</h3>
+            
+            <form id="modal-form">
+                <!-- Inputs will be injected dynamically -->
+                <div id="dynamic-inputs"></div>
+                
+                <button type="submit" class="btn btn-primary" style="width:100%; margin-top:1.5rem;">Save Details</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Check Admin Auth
+        const adminUser = checkAuth(['admin']);
+
+        // State trackers
+        let activeEntity = 'customer'; // customer, driver, vehicle, booking, payment
+        let editId = null; // null for add, integer for edit
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!adminUser) return;
+
+            // Handle Sidebar Switching
+            const sidebarButtons = document.querySelectorAll('.sidebar-btn');
+            const panels = document.querySelectorAll('.admin-panel');
+
+            sidebarButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    sidebarButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+
+                    const target = btn.getAttribute('data-target');
+                    panels.forEach(p => p.style.display = 'none');
+                    document.getElementById(target).style.display = 'block';
+
+                    // Update active entity state
+                    activeEntity = target.split('-')[0].slice(0, -1); // converts customers-panel to customer
+                    loadPanelData();
+                });
+            });
+
+            // Load initial customer data
+            loadPanelData();
+
+            // Handle Form Submit
+            document.getElementById('modal-form').addEventListener('submit', handleFormSubmit);
+        });
+
+        // Load data based on selected panel
+        async function loadPanelData() {
+            try {
+                if (activeEntity === 'customer') {
+                    const data = await apiFetch('/customers/');
+                    renderCustomers(data);
+                } else if (activeEntity === 'driver') {
+                    const data = await apiFetch('/drivers/');
+                    renderDrivers(data);
+                } else if (activeEntity === 'vehicle') {
+                    const data = await apiFetch('/vehicles/');
+                    renderVehicles(data);
+                } else if (activeEntity === 'booking') {
+                    const data = await apiFetch('/bookings/');
+                    renderBookings(data);
+                } else if (activeEntity === 'payment') {
+                    const data = await apiFetch('/payments/');
+                    renderPayments(data);
+                }
+            } catch (err) {
+                console.error("Error loading panel data", err);
+            }
+        }
+
+        // ================= RENDERING HELPERS =================
+
+        function renderCustomers(data) {
+            const tbody = document.getElementById('customers-table-rows');
+            tbody.innerHTML = '';
+            data.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>#${c.customer_id}</strong></td>
+                    <td>${c.full_name}</td>
+                    <td>${c.email}</td>
+                    <td>${c.phone}</td>
+                    <td>${c.address}</td>
+                    <td>
+                        <button class="btn btn-outline" style="padding:0.4rem 0.8rem; font-size:0.8rem; margin-right:0.3rem;" onclick="openEditModal('customer', ${c.customer_id}, ${encodeURIComponent(JSON.stringify(c))})">Edit</button>
+                        <button class="btn btn-danger" style="padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="handleDelete('customer', ${c.customer_id})">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderDrivers(data) {
+            const tbody = document.getElementById('drivers-table-rows');
+            tbody.innerHTML = '';
+            data.forEach(d => {
+                let badgeClass = 'badge-available';
+                if (d.availability === 'Busy') badgeClass = 'badge-busy';
+                if (d.availability === 'Offline') badgeClass = 'badge-offline';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>#${d.driver_id}</strong></td>
+                    <td>${d.driver_name}</td>
+                    <td>${d.email}</td>
+                    <td>${d.phone}</td>
+                    <td>${d.license_number}</td>
+                    <td>${d.experience} Years</td>
+                    <td><span class="badge ${badgeClass}">${d.availability}</span></td>
+                    <td>
+                        <button class="btn btn-outline" style="padding:0.4rem 0.8rem; font-size:0.8rem; margin-right:0.3rem;" onclick="openEditModal('driver', ${d.driver_id}, ${encodeURIComponent(JSON.stringify(d))})">Edit</button>
+                        <button class="btn btn-danger" style="padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="handleDelete('driver', ${d.driver_id})">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderVehicles(data) {
+            const tbody = document.getElementById('vehicles-table-rows');
+            tbody.innerHTML = '';
+            data.forEach(v => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>#${v.vehicle_id}</strong></td>
+                    <td>${v.driver_name}</td>
+                    <td>${v.model}</td>
+                    <td>${v.vehicle_type}</td>
+                    <td style="color:var(--secondary); font-weight:700;">${v.vehicle_number}</td>
+                    <td>${v.seating_capacity} Seats</td>
+                    <td>
+                        <button class="btn btn-outline" style="padding:0.4rem 0.8rem; font-size:0.8rem; margin-right:0.3rem;" onclick="openEditModal('vehicle', ${v.vehicle_id}, ${encodeURIComponent(JSON.stringify(v))})">Edit</button>
+                        <button class="btn btn-danger" style="padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="handleDelete('vehicle', ${v.vehicle_id})">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderBookings(data) {
+            const tbody = document.getElementById('bookings-table-rows');
+            tbody.innerHTML = '';
+            data.forEach(b => {
+                let badgeClass = 'badge-requested';
+                if (b.ride_status === 'Accepted') badgeClass = 'badge-accepted';
+                if (b.ride_status === 'In Progress') badgeClass = 'badge-inprogress';
+                if (b.ride_status === 'Completed') badgeClass = 'badge-completed';
+                if (b.ride_status === 'Cancelled') badgeClass = 'badge-cancelled';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>#${b.booking_id}</strong></td>
+                    <td>${b.customer_name}</td>
+                    <td>${b.driver_name || '<em style="color:var(--text-muted)">Unassigned</em>'}</td>
+                    <td>${b.pickup_location} ➔ ${b.drop_location}</td>
+                    <td>${b.booking_date}</td>
+                    <td style="font-weight:700; color:var(--primary);">₹${b.fare}</td>
+                    <td><span class="badge ${badgeClass}">${b.ride_status}</span></td>
+                    <td>
+                        <button class="btn btn-outline" style="padding:0.4rem 0.8rem; font-size:0.8rem; margin-right:0.3rem;" onclick="openEditModal('booking', ${b.booking_id}, ${encodeURIComponent(JSON.stringify(b))})">Edit</button>
+                        <button class="btn btn-danger" style="padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="handleDelete('booking', ${b.booking_id})">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderPayments(data) {
+            const tbody = document.getElementById('payments-table-rows');
+            tbody.innerHTML = '';
+            data.forEach(p => {
+                const statusClass = p.payment_status === 'Success' ? 'badge-completed' : 'badge-cancelled';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>#${p.payment_id}</strong></td>
+                    <td>#${p.booking_id}</td>
+                    <td>${p.customer_name}</td>
+                    <td style="font-weight:700;">₹${p.amount}</td>
+                    <td>${p.payment_method}</td>
+                    <td><span class="badge ${statusClass}">${p.payment_status}</span></td>
+                    <td style="font-family:monospace; font-size:0.8rem;">${p.transaction_id}</td>
+                    <td>${p.payment_date}</td>
+                    <td>
+                        <button class="btn btn-outline" style="padding:0.4rem 0.8rem; font-size:0.8rem; margin-right:0.3rem;" onclick="openEditModal('payment', ${p.payment_id}, ${encodeURIComponent(JSON.stringify(p))})">Edit</button>
+                        <button class="btn btn-danger" style="padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="handleDelete('payment', ${p.payment_id})">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ================= DELETE ACTIONS =================
+
+        async function handleDelete(entity, id) {
+            if (!confirm(`Are you sure you want to delete this ${entity} (#${id})?`)) return;
+
+            let path = `/${entity}s/delete/${id}/`;
+            // Keep plural name matching for url
+            if (entity === 'customer') path = `/customers/delete/${id}/`;
+            if (entity === 'driver') path = `/drivers/delete/${id}/`;
+            if (entity === 'vehicle') path = `/vehicles/delete/${id}/`;
+            if (entity === 'booking') path = `/bookings/delete/${id}/`;
+            if (entity === 'payment') path = `/payments/delete/${id}/`;
+
+            try {
+                await apiFetch(path, { method: 'DELETE' });
+                showToast(`${entity.toUpperCase()} #${id} deleted successfully.`, 'success');
+                loadPanelData();
+            } catch (err) {
+                // Error handled in apiFetch
+            }
+        }
+
+        // ================= MODAL BUILDER & FORM WORKFLOW =================
+
+        function openModal() {
+            document.getElementById('crud-modal').classList.add('open');
+        }
+
+        function closeModal() {
+            document.getElementById('crud-modal').classList.remove('open');
+            editId = null;
+        }
+
+        function openAddModal(entity) {
+            editId = null;
+            document.getElementById('modal-title').textContent = `Add New ${entity.toUpperCase()}`;
+            buildInputs(entity);
+            openModal();
+        }
+
+        function openEditModal(entity, id, dataEncoded) {
+            editId = id;
+            const data = JSON.parse(decodeURIComponent(dataEncoded));
+            
+            document.getElementById('modal-title').textContent = `Edit ${entity.toUpperCase()} #${id}`;
+            buildInputs(entity, data);
+            openModal();
+        }
+
+        // Injects appropriate input fields depending on active entity
+        function buildInputs(entity, data = null) {
+            const container = document.getElementById('dynamic-inputs');
+            container.innerHTML = '';
+
+            let fieldsHTML = '';
+
+            if (entity === 'customer') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="inp-full_name" class="form-control" value="${data ? data.full_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="inp-email" class="form-control" value="${data ? data.email : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" id="inp-phone" class="form-control" value="${data ? data.phone : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" id="inp-address" class="form-control" value="${data ? data.address : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="text" id="inp-password" class="form-control" value="${data ? data.password : ''}" required>
+                    </div>
+                `;
+            } else if (entity === 'driver') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Driver Name</label>
+                        <input type="text" id="inp-driver_name" class="form-control" value="${data ? data.driver_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="inp-email" class="form-control" value="${data ? data.email : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" id="inp-phone" class="form-control" value="${data ? data.phone : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>License Number</label>
+                        <input type="text" id="inp-license_number" class="form-control" value="${data ? data.license_number : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Experience (Years)</label>
+                        <input type="number" id="inp-experience" class="form-control" value="${data ? data.experience : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Availability</label>
+                        <select id="inp-availability" class="form-control">
+                            <option value="Available" ${data && data.availability === 'Available' ? 'selected' : ''}>Available</option>
+                            <option value="Busy" ${data && data.availability === 'Busy' ? 'selected' : ''}>Busy</option>
+                            <option value="Offline" ${data && data.availability === 'Offline' ? 'selected' : ''}>Offline</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="text" id="inp-password" class="form-control" value="${data ? data.password : 'driver123'}" required>
+                    </div>
+                `;
+            } else if (entity === 'vehicle') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Driver Name</label>
+                        <input type="text" id="inp-driver_name" class="form-control" value="${data ? data.driver_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Model</label>
+                        <input type="text" id="inp-model" class="form-control" value="${data ? data.model : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Vehicle Type</label>
+                        <select id="inp-vehicle_type" class="form-control">
+                            <option value="Sedan" ${data && data.vehicle_type === 'Sedan' ? 'selected' : ''}>Sedan</option>
+                            <option value="Hatchback" ${data && data.vehicle_type === 'Hatchback' ? 'selected' : ''}>Hatchback</option>
+                            <option value="SUV" ${data && data.vehicle_type === 'SUV' ? 'selected' : ''}>SUV</option>
+                            <option value="Auto" ${data && data.vehicle_type === 'Auto' ? 'selected' : ''}>Auto</option>
+                            <option value="Bike" ${data && data.vehicle_type === 'Bike' ? 'selected' : ''}>Bike</option>
+                            <option value="Luxury" ${data && data.vehicle_type === 'Luxury' ? 'selected' : ''}>Luxury</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Vehicle Number</label>
+                        <input type="text" id="inp-vehicle_number" class="form-control" value="${data ? data.vehicle_number : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Seating Capacity</label>
+                        <input type="number" id="inp-seating_capacity" class="form-control" value="${data ? data.seating_capacity : ''}" required>
+                    </div>
+                `;
+            } else if (entity === 'booking') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Customer Name</label>
+                        <input type="text" id="inp-customer_name" class="form-control" value="${data ? data.customer_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Driver Name</label>
+                        <input type="text" id="inp-driver_name" class="form-control" value="${data ? data.driver_name : ''}">
+                    </div>
+                    <div class="form-group">
+                        <label>Pickup Location</label>
+                        <input type="text" id="inp-pickup_location" class="form-control" value="${data ? data.pickup_location : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Drop Location</label>
+                        <input type="text" id="inp-drop_location" class="form-control" value="${data ? data.drop_location : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Booking Date (YYYY-MM-DD)</label>
+                        <input type="date" id="inp-booking_date" class="form-control" value="${data ? data.booking_date : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Fare (₹)</label>
+                        <input type="number" id="inp-fare" class="form-control" value="${data ? data.fare : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Ride Status</label>
+                        <select id="inp-ride_status" class="form-control">
+                            <option value="Requested" ${data && data.ride_status === 'Requested' ? 'selected' : ''}>Requested</option>
+                            <option value="Accepted" ${data && data.ride_status === 'Accepted' ? 'selected' : ''}>Accepted</option>
+                            <option value="In Progress" ${data && data.ride_status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                            <option value="Completed" ${data && data.ride_status === 'Completed' ? 'selected' : ''}>Completed</option>
+                            <option value="Cancelled" ${data && data.ride_status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                        </select>
+                    </div>
+                `;
+            } else if (entity === 'payment') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Booking ID</label>
+                        <input type="number" id="inp-booking_id" class="form-control" value="${data ? data.booking_id : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Customer Name</label>
+                        <input type="text" id="inp-customer_name" class="form-control" value="${data ? data.customer_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Amount (₹)</label>
+                        <input type="number" id="inp-amount" class="form-control" value="${data ? data.amount : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Payment Method</label>
+                        <select id="inp-payment_method" class="form-control">
+                            <option value="UPI" ${data && data.payment_method === 'UPI' ? 'selected' : ''}>UPI</option>
+                            <option value="Credit Card" ${data && data.payment_method === 'Credit Card' ? 'selected' : ''}>Credit Card</option>
+                            <option value="Debit Card" ${data && data.payment_method === 'Debit Card' ? 'selected' : ''}>Debit Card</option>
+                            <option value="Wallet" ${data && data.payment_method === 'Wallet' ? 'selected' : ''}>Wallet</option>
+                            <option value="Cash" ${data && data.payment_method === 'Cash' ? 'selected' : ''}>Cash</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Payment Status</label>
+                        <select id="inp-payment_status" class="form-control">
+                            <option value="Success" ${data && data.payment_status === 'Success' ? 'selected' : ''}>Success</option>
+                            <option value="Pending" ${data && data.payment_status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="Failed" ${data && data.payment_status === 'Failed' ? 'selected' : ''}>Failed</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Transaction ID</label>
+                        <input type="text" id="inp-transaction_id" class="form-control" value="${data ? data.transaction_id : 'TXN' + Date.now()}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Payment Date (YYYY-MM-DD)</label>
+                        <input type="date" id="inp-payment_date" class="form-control" value="${data ? data.payment_date : new Date().toISOString().split('T')[0]}" required>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = fieldsHTML;
+        }
+
+        // Handles actual API submission (Add or Edit)
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            // Build payload from dynamic inputs
+            const payload = {};
+            const inputs = document.querySelectorAll('#dynamic-inputs [id^="inp-"]');
+            inputs.forEach(input => {
+                const key = input.id.replace('inp-', '');
+                let value = input.value.trim();
+                
+                // Parse integers for numeric fields
+                if (key === 'experience' || key === 'seating_capacity' || key === 'fare' || key === 'booking_id' || key === 'amount') {
+                    value = parseInt(value);
+                }
+                payload[key] = value;
+            });
+
+            // Endpoint selection
+            let method = editId ? 'PUT' : 'POST';
+            let path = '';
+            
+            if (activeEntity === 'customer') path = editId ? `/customers/update/${editId}/` : `/customers/add/`;
+            if (activeEntity === 'driver') path = editId ? `/drivers/update/${editId}/` : `/drivers/add/`;
+            if (activeEntity === 'vehicle') path = editId ? `/vehicles/update/${editId}/` : `/vehicles/add/`;
+            if (activeEntity === 'booking') path = editId ? `/bookings/update/${editId}/` : `/bookings/add/`;
+            if (activeEntity === 'payment') path = editId ? `/payments/update/${editId}/` : `/payments/add/`;
+
+            try {
+                await apiFetch(path, {
+                    method,
+                    body: payload
+                });
+
+                showToast(`Record saved successfully!`, 'success');
+                closeModal();
+                loadPanelData();
+            } catch (err) {
+                // Handled in apiFetch
+            }
+        }
+    </script>
+</body>
+</html>

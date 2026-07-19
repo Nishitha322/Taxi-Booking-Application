@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book a Ride - CabGo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="navbar-container"></header>
+
+    <main class="container">
+        <h2 class="section-title" style="text-align:left; margin-bottom: 2rem;">Book a <span class="gradient-text">CabGo Journey</span></h2>
+
+        <div class="booking-container">
+            <!-- Booking Form -->
+            <div class="card">
+                <form id="booking-form">
+                    <div class="form-group">
+                        <label for="pickup">Pickup Location</label>
+                        <input type="text" id="pickup" class="form-control" placeholder="e.g., Madhapur" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="drop">Drop Location</label>
+                        <input type="text" id="drop" class="form-control" placeholder="e.g., Gachibowli" required>
+                    </div>
+
+                    <!-- Vehicle Type Cards -->
+                    <div class="form-group">
+                        <label>Select Vehicle Type</label>
+                        <div class="vehicle-selector">
+                            <div class="vehicle-card selected" data-type="Sedan" data-rate="15" data-capacity="4">
+                                <span class="vehicle-icon">🚗</span>
+                                <div class="name">Sedan</div>
+                                <div class="capacity">4 Seats</div>
+                            </div>
+                            <div class="vehicle-card" data-type="Hatchback" data-rate="10" data-capacity="4">
+                                <span class="vehicle-icon">🚗</span>
+                                <div class="name">Hatchback</div>
+                                <div class="capacity">4 Seats</div>
+                            </div>
+                            <div class="vehicle-card" data-type="SUV" data-rate="22" data-capacity="6">
+                                <span class="vehicle-icon">🚙</span>
+                                <div class="name">SUV</div>
+                                <div class="capacity">6 Seats</div>
+                            </div>
+                            <div class="vehicle-card" data-type="Auto" data-rate="8" data-capacity="3">
+                                <span class="vehicle-icon">🛺</span>
+                                <div class="name">Auto</div>
+                                <div class="capacity">3 Seats</div>
+                            </div>
+                            <div class="vehicle-card" data-type="Bike" data-rate="5" data-capacity="1">
+                                <span class="vehicle-icon">🏍️</span>
+                                <div class="name">Bike</div>
+                                <div class="capacity">1 Seat</div>
+                            </div>
+                            <div class="vehicle-card" data-type="Luxury" data-rate="40" data-capacity="4">
+                                <span class="vehicle-icon">🏎️</span>
+                                <div class="name">Luxury</div>
+                                <div class="capacity">4 Seats</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden Fields -->
+                    <input type="hidden" id="selected-type" value="Sedan">
+                    <input type="hidden" id="selected-rate" value="15">
+                    
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Confirm Booking</button>
+                </form>
+            </div>
+
+            <!-- Price Breakdown Side Card -->
+            <div class="card" style="height:fit-content;">
+                <h3>Fare Estimate</h3>
+                <p style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Calculation based on real-time traffic and distance</p>
+                
+                <div class="fare-estimate-container">
+                    <div class="fare-row">
+                        <span>Distance Estimate</span>
+                        <span id="est-distance">0 km</span>
+                    </div>
+                    <div class="fare-row">
+                        <span>Base Fare</span>
+                        <span>₹50.00</span>
+                    </div>
+                    <div class="fare-row">
+                        <span>Vehicle Rate Per KM</span>
+                        <span id="est-rate">₹15.00</span>
+                    </div>
+                    <div class="fare-row total">
+                        <span>Total Estimated Fare</span>
+                        <span id="est-total">₹0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        // Check authentication
+        const user = checkAuth(['customer']);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const pickupInput = document.getElementById('pickup');
+            const dropInput = document.getElementById('drop');
+            const vehicleCards = document.querySelectorAll('.vehicle-card');
+            const selectedTypeInput = document.getElementById('selected-type');
+            const selectedRateInput = document.getElementById('selected-rate');
+
+            const estDistance = document.getElementById('est-distance');
+            const estRate = document.getElementById('est-rate');
+            const estTotal = document.getElementById('est-total');
+            const form = document.getElementById('booking-form');
+
+            let distance = 0;
+            let totalFare = 0;
+
+            // Recalculate distance and fare dynamically
+            function recalculateFare() {
+                const pickup = pickupInput.value.trim();
+                const drop = dropInput.value.trim();
+                const rate = parseFloat(selectedRateInput.value);
+
+                if (!pickup || !drop) {
+                    distance = 0;
+                    totalFare = 0;
+                    estDistance.textContent = '0 km';
+                    estTotal.textContent = '₹0.00';
+                    return;
+                }
+
+                // Simulate distance based on character count of locations
+                const combinedLength = pickup.length + drop.length;
+                distance = (combinedLength % 20) + 5; // Simulates a distance between 5 and 24 km
+                
+                // Calculate fare: Base ₹50 + (distance * rate per km)
+                totalFare = 50 + Math.round(distance * rate);
+
+                estDistance.textContent = `${distance} km`;
+                estRate.textContent = `₹${rate.toFixed(2)}`;
+                estTotal.textContent = `₹${totalFare.toFixed(2)}`;
+            }
+
+            // Pickup/Drop Event Listeners
+            pickupInput.addEventListener('input', recalculateFare);
+            dropInput.addEventListener('input', recalculateFare);
+
+            // Vehicle card selection
+            vehicleCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    vehicleCards.forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+
+                    selectedTypeInput.value = card.getAttribute('data-type');
+                    selectedRateInput.value = card.getAttribute('data-rate');
+
+                    recalculateFare();
+                });
+            });
+
+            // Booking Form Submit
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                if (!user) return;
+
+                if (totalFare === 0) {
+                    showToast('Please enter pickup and drop locations', 'warning');
+                    return;
+                }
+
+                // Generate booking request details
+                const body = {
+                    customer_name: user.full_name,
+                    pickup_location: pickupInput.value.trim(),
+                    drop_location: dropInput.value.trim(),
+                    booking_date: new Date().toISOString().split('T')[0], // yyyy-mm-dd
+                    fare: totalFare,
+                    ride_status: 'Requested',
+                    driver_name: '' // empty driver on request
+                };
+
+                try {
+                    const response = await apiFetch('/bookings/add/', {
+                        method: 'POST',
+                        body
+                    });
+
+                    // Store pending booking details in session storage for the payment page
+                    sessionStorage.setItem('pendingBooking', JSON.stringify(response));
+
+                    showToast('Booking requested successfully! Redirecting to payment...', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'payments.html';
+                    }, 1200);
+
+                } catch (error) {
+                    // Handled in apiFetch
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CabGo - Premium Ride Booking Platform</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+
+    <!-- Dynamic Navigation Bar Injected Here -->
+    <header id="navbar-container"></header>
+
+    <!-- Hero Banner -->
+    <section class="hero">
+        <div class="hero-text">
+            <h1>Book a <span class="gradient-text">Premium Ride</span> in Seconds.</h1>
+            <p>CabGo connects you with nearby drivers instantly. Safe, clean, and reliable journeys at your fingertips.</p>
+            <div style="display:flex; gap:1rem;">
+                <a href="booking.html" class="btn btn-primary">Book a Ride Now</a>
+                <a href="register.html" class="btn btn-outline">Join as a Driver</a>
+            </div>
+        </div>
+        <!-- Spacer block to reveal the prominent background luxury car on the right -->
+        <div class="hero-image-spacer" style="min-height: 350px;"></div>
+    </section>
+
+    <!-- Popular Destinations Section -->
+    <section class="container">
+        <h2 class="section-title">Popular Destinations</h2>
+        <p class="section-subtitle">Hop in and ride to these frequent hotspots at flat rates</p>
+        
+        <div class="destination-grid">
+            <div class="dest-card">
+                <!-- Premium Luxury cab image background -->
+                <img src="luxury_cab.png" alt="Airport Ride" style="width:100%; height:100%; object-fit:cover; display:block;">
+                <div class="dest-overlay">
+                    <h4>Rajiv Gandhi Intl Airport</h4>
+                    <p>Flat Fare from ₹699</p>
+                </div>
+            </div>
+            <div class="dest-card">
+                <!-- Sleek yellow cab image background -->
+                <img src="sleek_cab_hero.png" alt="Hitech City Ride" style="width:100%; height:100%; object-fit:cover; display:block;">
+                <div class="dest-overlay">
+                    <h4>Hitech City Tech Hub</h4>
+                    <p>Flat Fare from ₹199</p>
+                </div>
+            </div>
+            <div class="dest-card">
+                <!-- SUV cab image background -->
+                <img src="suv_cab.png" alt="Gachibowli Ride" style="width:100%; height:100%; object-fit:cover; display:block;">
+                <div class="dest-overlay">
+                    <h4>Gachibowli Financial Dist</h4>
+                    <p>Flat Fare from ₹249</p>
+                </div>
+            </div>
+            <div class="dest-card">
+                <!-- Hatchback cab image background -->
+                <img src="hatchback_cab.png" alt="Secunderabad Ride" style="width:100%; height:100%; object-fit:cover; display:block;">
+                <div class="dest-overlay">
+                    <h4>Secunderabad Railway Stn</h4>
+                    <p>Flat Fare from ₹299</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Offers Section -->
+    <section class="container" style="margin-bottom: 6rem;">
+        <h2 class="section-title">Exclusive Deals & Offers</h2>
+        <p class="section-subtitle">Save big on your daily commutes and weekend escapes</p>
+        
+        <div class="offers-grid">
+            <div class="card offer-card">
+                <div class="offer-icon">🏷️</div>
+                <div class="offer-details">
+                    <h4>First Ride Discount</h4>
+                    <p>Use coupon <strong style="color:var(--primary)">CABGO100</strong> and get flat ₹100 off on your first booking.</p>
+                </div>
+            </div>
+            <div class="card offer-card">
+                <div class="offer-icon">💳</div>
+                <div class="offer-details">
+                    <h4>UPI Cashback Campaign</h4>
+                    <p>Pay using UPI to get up to 10% cashback credited instantly back to your digital wallet.</p>
+                </div>
+            </div>
+            <div class="card offer-card">
+                <div class="offer-icon">🌟</div>
+                <div class="offer-details">
+                    <h4>Weekend Explorer</h4>
+                    <p>Book Outstation Luxury SUVs and receive 15% off standard mileage fares.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer style="border-top:1px solid var(--border-color); padding: 3rem 0; text-align: center; color: var(--text-muted); font-size: 0.9rem;">
+        <p>&copy; 2026 CabGo Inc. All rights reserved. Developed as part of Taxi Booking Project.</p>
+    </footer>
+
+    <script src="{% static 'script.js' %}"></script>
+</body>
+</html>

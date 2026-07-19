@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Dashboard - CabGo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="navbar-container"></header>
+
+    <main class="container" style="max-width: 1300px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem;">
+            <h2>Driver Control Panel - <span class="gradient-text" id="drv-name">Driver</span></h2>
+            <div style="display:flex; align-items:center; gap: 0.8rem;">
+                <span id="drv-status-badge">Available</span>
+            </div>
+        </div>
+
+        <!-- Active Assigned Job Card -->
+        <div class="card" id="active-job-card" style="display:none; border:1px solid var(--secondary); background:rgba(6,182,212,0.03); margin-bottom: 2rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.5rem;">
+                <div>
+                    <span class="badge badge-inprogress" id="active-job-badge">Active Assigned Job</span>
+                    <h3 id="job-route" style="margin-top:0.5rem;">Route</h3>
+                </div>
+                <div>
+                    <h3 style="color:var(--secondary);" id="job-fare">₹0.00</h3>
+                </div>
+            </div>
+            
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1.5rem; margin-bottom:1.5rem; background:rgba(255,255,255,0.02); padding:1.2rem; border-radius:10px; border:1px solid var(--border-color);">
+                <div>
+                    <span style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:0.25rem;">Passenger Details</span>
+                    <strong id="job-customer" style="font-size:1.1rem; color:var(--text-main);">--</strong>
+                    <div id="job-customer-contact" style="font-size:0.85rem; color:var(--secondary); margin-top:0.3rem;">Loading contact details...</div>
+                </div>
+                <div>
+                    <span style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:0.25rem;">Booking Date</span>
+                    <h4 id="job-date" style="margin-top:0.25rem;">--</h4>
+                </div>
+                <div>
+                    <span style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:0.25rem;">Trip Status</span>
+                    <h4 id="job-status" style="margin-top:0.25rem;">--</h4>
+                </div>
+            </div>
+
+            <div style="text-align:right;">
+                <button class="btn btn-primary" id="btn-start-trip" style="display:none;">Start Trip (In Progress)</button>
+                <button class="btn btn-secondary" id="btn-complete-trip" style="display:none;">Complete Trip (Mark Completed)</button>
+            </div>
+        </div>
+
+        <!-- Stats Cards Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="title">Your Status</span>
+                <span class="value" id="stat-availability" style="color:var(--success)">Available</span>
+            </div>
+            <div class="stat-card">
+                <span class="title">Completed Trips</span>
+                <span class="value" id="stat-trips-count">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="title">Active Jobs</span>
+                <span class="value" id="stat-active-count" style="color:var(--secondary)">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="title">Total Earnings</span>
+                <span class="value highlight" id="stat-earnings">₹0.00</span>
+            </div>
+        </div>
+
+        <!-- Available & Previous Jobs layout -->
+        <div style="display:grid; grid-template-columns: 1.2fr 0.8fr; gap:2rem; margin-top:2rem;">
+            <!-- Available Ride Requests in City -->
+            <div class="card">
+                <h3>Available Bookings in City</h3>
+                <p style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Accept ride requests to start earning. Customer details are listed below.</p>
+                
+                <div class="table-responsive">
+                    <table class="custom-table" style="font-size:0.85rem;">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Customer & Contact</th>
+                                <th>Route</th>
+                                <th>Fare</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="available-jobs-rows">
+                            <tr>
+                                <td colspan="5" style="text-align:center; color:var(--text-muted);">No booking requests at the moment.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Driver's Ride History -->
+            <div class="card">
+                <h3>Your Completed Trips</h3>
+                <p style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Summary of your previous completed runs</p>
+
+                <div class="table-responsive">
+                    <table class="custom-table" style="font-size:0.85rem;">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Route</th>
+                                <th>Fare</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="completed-jobs-rows">
+                            <tr>
+                                <td colspan="4" style="text-align:center; color:var(--text-muted);">No completed rides.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        const drvUser = checkAuth(['driver']);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!drvUser) return;
+
+            document.getElementById('drv-name').textContent = drvUser.driver_name;
+            
+            await refreshDriverDashboard();
+        });
+
+        async function refreshDriverDashboard() {
+            try {
+                // Fetch driver details to get fresh availability status
+                const [drivers, customers, bookings] = await Promise.all([
+                    apiFetch('/drivers/'),
+                    apiFetch('/customers/'),
+                    apiFetch('/bookings/')
+                ]);
+
+                const freshDrv = drivers.find(d => d.driver_id === drvUser.driver_id);
+                if (freshDrv) {
+                    drvUser.availability = freshDrv.availability;
+                    setCurrentUser(drvUser, 'driver');
+                }
+
+                // Update Status Display
+                const statusBadge = document.getElementById('drv-status-badge');
+                const statAvail = document.getElementById('stat-availability');
+                let badgeClass = 'badge-available';
+                if (drvUser.availability === 'Busy') badgeClass = 'badge-busy';
+                if (drvUser.availability === 'Offline') badgeClass = 'badge-offline';
+
+                statusBadge.innerHTML = `<span class="badge ${badgeClass}">${drvUser.availability}</span>`;
+                statAvail.textContent = drvUser.availability;
+                statAvail.className = 'value';
+                statAvail.style.color = drvUser.availability === 'Available' ? 'var(--success)' : (drvUser.availability === 'Busy' ? 'var(--warning)' : 'var(--text-muted)');
+
+                // Filter Completed, Active, and Available
+                const completedTrips = bookings.filter(b => b.driver_name === drvUser.driver_name && b.ride_status === 'Completed');
+                const activeTrips = bookings.filter(b => b.driver_name === drvUser.driver_name && ['Accepted', 'In Progress'].includes(b.ride_status));
+                const availableJobs = bookings.filter(b => 
+                    b.ride_status === 'Requested' && 
+                    (!b.driver_name || b.driver_name === '' || b.driver_name === drvUser.driver_name)
+                );
+
+                // Calculate stats
+                const tripsCount = completedTrips.length;
+                const activeCount = activeTrips.length;
+                const earnings = completedTrips.reduce((sum, b) => sum + b.fare, 0);
+
+                document.getElementById('stat-trips-count').textContent = tripsCount;
+                document.getElementById('stat-active-count').textContent = activeCount;
+                document.getElementById('stat-earnings').textContent = `₹${earnings.toFixed(2)}`;
+
+                // Active Job Card Builder
+                const activeJobCard = document.getElementById('active-job-card');
+                if (activeTrips.length > 0) {
+                    activeJobCard.style.display = 'block';
+                    const ride = activeTrips[0];
+                    
+                    document.getElementById('job-route').textContent = `${ride.pickup_location} ➔ ${ride.drop_location}`;
+                    document.getElementById('job-fare').textContent = `₹${ride.fare.toFixed(2)}`;
+                    document.getElementById('job-customer').textContent = ride.customer_name;
+                    document.getElementById('job-date').textContent = ride.booking_date;
+                    document.getElementById('job-status').textContent = ride.ride_status;
+                    
+                    // Cross-reference customer contact info
+                    const customer = customers.find(c => c.full_name === ride.customer_name);
+                    const contactEl = document.getElementById('job-customer-contact');
+                    if (customer) {
+                        contactEl.innerHTML = `📞 Phone: <strong>${customer.phone}</strong><br>✉️ Email: ${customer.email}<br>📍 Home Address: ${customer.address}`;
+                    } else {
+                        contactEl.innerHTML = `⚠️ Contact info unavailable in Customer DB`;
+                    }
+
+                    const btnStart = document.getElementById('btn-start-trip');
+                    const btnComplete = document.getElementById('btn-complete-trip');
+
+                    if (ride.ride_status === 'Accepted') {
+                        btnStart.style.display = 'inline-block';
+                        btnComplete.style.display = 'none';
+                        
+                        btnStart.onclick = async () => {
+                            try {
+                                await apiFetch(`/bookings/update/${ride.booking_id}/`, {
+                                    method: 'PUT',
+                                    body: {
+                                        customer_name: ride.customer_name,
+                                        pickup_location: ride.pickup_location,
+                                        drop_location: ride.drop_location,
+                                        booking_date: ride.booking_date,
+                                        fare: ride.fare,
+                                        ride_status: 'In Progress',
+                                        driver_name: ride.driver_name
+                                    }
+                                });
+                                showToast("Trip started! Drive safely.", "info");
+                                await refreshDriverDashboard();
+                            } catch (err) {
+                                showToast("Failed to start trip", "danger");
+                            }
+                        };
+                    } else if (ride.ride_status === 'In Progress') {
+                        btnStart.style.display = 'none';
+                        btnComplete.style.display = 'inline-block';
+                        
+                        btnComplete.onclick = async () => {
+                            try {
+                                // 1. Update booking to Completed
+                                await apiFetch(`/bookings/update/${ride.booking_id}/`, {
+                                    method: 'PUT',
+                                    body: {
+                                        customer_name: ride.customer_name,
+                                        pickup_location: ride.pickup_location,
+                                        drop_location: ride.drop_location,
+                                        booking_date: ride.booking_date,
+                                        fare: ride.fare,
+                                        ride_status: 'Completed',
+                                        driver_name: ride.driver_name
+                                    }
+                                });
+
+                                // 2. Update Driver status back to Available
+                                await apiFetch(`/drivers/update/${drvUser.driver_id}/`, {
+                                    method: 'PUT',
+                                    body: {
+                                        driver_name: drvUser.driver_name,
+                                        email: drvUser.email,
+                                        phone: drvUser.phone,
+                                        license_number: drvUser.license_number,
+                                        experience: drvUser.experience,
+                                        availability: 'Available'
+                                    }
+                                });
+
+                                showToast("Trip completed! Great job.", "success");
+                                await refreshDriverDashboard();
+                            } catch (err) {
+                                showToast("Failed to complete trip", "danger");
+                            }
+                        };
+                    }
+                } else {
+                    activeJobCard.style.display = 'none';
+                }
+
+                // Render Available Bookings in City (showing Customer Contact details)
+                const availRows = document.getElementById('available-jobs-rows');
+                if (availableJobs.length > 0) {
+                    availRows.innerHTML = '';
+                    availableJobs.forEach(job => {
+                        // Find customer details
+                        const customer = customers.find(c => c.full_name === job.customer_name);
+                        let customerContactHTML = `<strong>${job.customer_name}</strong>`;
+                        if (customer) {
+                            customerContactHTML += `<br><span style="font-size:0.75rem; color:var(--text-muted);">📞 ${customer.phone}</span>`;
+                        }
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><strong>#${job.booking_id}</strong></td>
+                            <td>${customerContactHTML}</td>
+                            <td>${job.pickup_location} ➔ ${job.drop_location}</td>
+                            <td style="font-weight:700;">₹${job.fare}</td>
+                            <td>
+                                <button class="btn btn-secondary btn-outline" style="padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="acceptBooking(${job.booking_id})">
+                                    Accept Ride
+                                </button>
+                            </td>
+                        `;
+                        availRows.appendChild(tr);
+                    });
+                } else {
+                    availRows.innerHTML = `
+                        <tr>
+                            <td colspan="5" style="text-align:center; color:var(--text-muted); padding:1rem;">
+                                No bookings requesting drivers.
+                            </td>
+                        </tr>
+                    `;
+                }
+
+                // Render Completed History
+                const completedRows = document.getElementById('completed-jobs-rows');
+                if (completedTrips.length > 0) {
+                    completedRows.innerHTML = '';
+                    completedTrips.forEach(job => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><strong>#${job.booking_id}</strong></td>
+                            <td>${job.pickup_location} ➔ ${job.drop_location}</td>
+                            <td style="font-weight:700; color:var(--success);">₹${job.fare}</td>
+                            <td>${job.booking_date}</td>
+                        `;
+                        completedRows.appendChild(tr);
+                    });
+                } else {
+                    completedRows.innerHTML = `
+                        <tr>
+                            <td colspan="4" style="text-align:center; color:var(--text-muted); padding:1rem;">
+                                No runs completed yet.
+                            </td>
+                        </tr>
+                    `;
+                }
+
+            } catch (err) {
+                console.error("Driver dashboard refresh error:", err);
+            }
+        }
+
+        // Action: Driver accepts a ride request
+        async function acceptBooking(bookingId) {
+            if (drvUser.availability !== 'Available') {
+                showToast("You must be Available to accept new rides! Complete or cancel your active job first.", "warning");
+                return;
+            }
+
+            try {
+                const bookings = await apiFetch('/bookings/');
+                const booking = bookings.find(b => b.booking_id === bookingId);
+                if (!booking) return;
+
+                // 1. Assign driver and set booking status to Accepted
+                await apiFetch(`/bookings/update/${bookingId}/`, {
+                    method: 'PUT',
+                    body: {
+                        customer_name: booking.customer_name,
+                        pickup_location: booking.pickup_location,
+                        drop_location: booking.drop_location,
+                        booking_date: booking.booking_date,
+                        fare: booking.fare,
+                        ride_status: 'Accepted',
+                        driver_name: drvUser.driver_name
+                    }
+                });
+
+                // 2. Set Driver status to Busy
+                await apiFetch(`/drivers/update/${drvUser.driver_id}/`, {
+                    method: 'PUT',
+                    body: {
+                        driver_name: drvUser.driver_name,
+                        email: drvUser.email,
+                        phone: drvUser.phone,
+                        license_number: drvUser.license_number,
+                        experience: drvUser.experience,
+                        availability: 'Busy'
+                    }
+                });
+
+                showToast("Ride accepted successfully! Check active job details.", "success");
+                await refreshDriverDashboard();
+
+            } catch (err) {
+                showToast("Error accepting ride request", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

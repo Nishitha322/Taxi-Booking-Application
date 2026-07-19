@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ride Payment - CabGo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="navbar-container"></header>
+
+    <main class="container">
+        <h2 class="section-title" style="text-align:left; margin-bottom: 2rem;">Confirm & <span class="gradient-text">Pay for Ride</span></h2>
+
+        <div class="booking-container" id="payment-layout">
+            <!-- Payment Form -->
+            <div class="card">
+                <h3>Payment Method</h3>
+                <p style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Select your preferred payment options</p>
+
+                <form id="payment-form">
+                    <!-- Method Selector -->
+                    <div class="form-group">
+                        <label>Select Option</label>
+                        <select id="pay-method" class="form-control" style="font-weight:600; margin-bottom: 1.5rem;">
+                            <option value="UPI">UPI (GooglePay / PhonePe / Paytm)</option>
+                            <option value="Credit Card">Credit Card</option>
+                            <option value="Debit Card">Debit Card</option>
+                            <option value="Wallet">Digital Wallet</option>
+                            <option value="Cash">Cash (Pay Driver directly)</option>
+                        </select>
+                    </div>
+
+                    <!-- Interactive Inputs based on method -->
+                    <div id="card-fields" class="form-group" style="display:none;">
+                        <div class="form-group">
+                            <label for="card-num">Card Number</label>
+                            <input type="text" id="card-num" class="form-control" placeholder="4111 2222 3333 4444" maxlength="19">
+                        </div>
+                        <div style="display:flex; gap:1rem;">
+                            <div class="form-group" style="flex:1;">
+                                <label for="card-expiry">Expiry Date</label>
+                                <input type="text" id="card-expiry" class="form-control" placeholder="MM/YY" maxlength="5">
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label for="card-cvv">CVV</label>
+                                <input type="password" id="card-cvv" class="form-control" placeholder="•••" maxlength="3">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="upi-fields" class="form-group">
+                        <label for="upi-id">UPI ID</label>
+                        <input type="text" id="upi-id" class="form-control" placeholder="john@okaxis">
+                    </div>
+
+                    <div id="cash-notice" class="form-group" style="display:none; color:var(--warning); background:rgba(245,158,11,0.05); padding:1rem; border-radius:8px; border:1px solid rgba(245,158,11,0.2);">
+                        ⚠️ Cash payments must be handed directly to the driver at the end of the ride.
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1.5rem;">Confirm & Pay Fare</button>
+                </form>
+            </div>
+
+            <!-- Ride Summary Panel -->
+            <div class="card" style="height:fit-content;">
+                <h3>Ride Summary</h3>
+                <p style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Booking details reference</p>
+
+                <div class="fare-estimate-container" style="border:none; padding:0; margin:0;">
+                    <div class="fare-row">
+                        <span>Booking ID</span>
+                        <strong id="summary-booking-id">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>Pickup</span>
+                        <strong id="summary-pickup">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>Dropoff</span>
+                        <strong id="summary-drop">--</strong>
+                    </div>
+                    <div class="fare-row total">
+                        <span>Total Payable</span>
+                        <strong id="summary-fare">₹0.00</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="no-booking" class="card" style="display:none; text-align:center; padding:4rem 2rem;">
+            <span style="font-size:3rem;">🚗</span>
+            <h3 style="margin: 1.5rem 0 0.5rem;">No Active Booking</h3>
+            <p style="color:var(--text-muted); margin-bottom: 2rem;">You do not have any pending ride that requires payment.</p>
+            <a href="booking.html" class="btn btn-primary">Book a Ride Now</a>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        const user = checkAuth(['customer']);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const pendingBookingStr = sessionStorage.getItem('pendingBooking');
+            
+            const layout = document.getElementById('payment-layout');
+            const noBooking = document.getElementById('no-booking');
+
+            if (!pendingBookingStr) {
+                layout.style.display = 'none';
+                noBooking.style.display = 'block';
+                return;
+            }
+
+            const booking = JSON.parse(pendingBookingStr);
+
+            // Populate Summary
+            document.getElementById('summary-booking-id').textContent = `#${booking.booking_id}`;
+            document.getElementById('summary-pickup').textContent = booking.pickup_location;
+            document.getElementById('summary-drop').textContent = booking.drop_location;
+            document.getElementById('summary-fare').textContent = `₹${booking.fare.toFixed(2)}`;
+
+            // Handle dropdown change
+            const methodSelect = document.getElementById('pay-method');
+            const upiFields = document.getElementById('upi-fields');
+            const cardFields = document.getElementById('card-fields');
+            const cashNotice = document.getElementById('cash-notice');
+
+            methodSelect.addEventListener('change', () => {
+                const method = methodSelect.value;
+                if (method === 'UPI') {
+                    upiFields.style.display = 'block';
+                    cardFields.style.display = 'none';
+                    cashNotice.style.display = 'none';
+                } else if (method === 'Credit Card' || method === 'Debit Card') {
+                    upiFields.style.display = 'none';
+                    cardFields.style.display = 'block';
+                    cashNotice.style.display = 'none';
+                } else if (method === 'Cash') {
+                    upiFields.style.display = 'none';
+                    cardFields.style.display = 'none';
+                    cashNotice.style.display = 'block';
+                } else {
+                    upiFields.style.display = 'none';
+                    cardFields.style.display = 'none';
+                    cashNotice.style.display = 'none';
+                }
+            });
+
+            // Handle Payment Submission
+            const form = document.getElementById('payment-form');
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const method = methodSelect.value;
+                const txId = 'TXN' + Date.now();
+                const payDate = new Date().toISOString().split('T')[0];
+
+                try {
+                    // 1. Create Payment record in DB
+                    const paymentResponse = await apiFetch('/payments/add/', {
+                        method: 'POST',
+                        body: {
+                            booking_id: booking.booking_id,
+                            customer_name: user.full_name,
+                            amount: booking.fare,
+                            payment_method: method,
+                            payment_status: 'Success', // Mock successful charge
+                            transaction_id: txId,
+                            payment_date: payDate
+                        }
+                    });
+
+                    // 2. Update booking status to Requested or Accepted in DB
+                    // Wait, to make testing fun, let's assign a driver if one is available!
+                    // Let's check drivers
+                    let driverName = '';
+                    let newRideStatus = 'Requested';
+                    const drivers = await apiFetch('/drivers/');
+                    
+                    // Check if the booking already has a pre-assigned driver
+                    if (booking.driver_name) {
+                        const selectedDriver = drivers.find(d => d.driver_name === booking.driver_name);
+                        if (selectedDriver && selectedDriver.availability === 'Available') {
+                            driverName = selectedDriver.driver_name;
+                            newRideStatus = 'Accepted';
+                            
+                            // Set this pre-assigned driver's availability to Busy
+                            await apiFetch(`/drivers/update/${selectedDriver.driver_id}/`, {
+                                method: 'PUT',
+                                body: {
+                                    driver_name: selectedDriver.driver_name,
+                                    email: selectedDriver.email,
+                                    phone: selectedDriver.phone,
+                                    license_number: selectedDriver.license_number,
+                                    experience: selectedDriver.experience,
+                                    availability: 'Busy'
+                                }
+                            });
+                        } else {
+                            // Selected driver is no longer available, look for another available driver
+                            const fallbackDriver = drivers.find(d => d.availability === 'Available');
+                            if (fallbackDriver) {
+                                driverName = fallbackDriver.driver_name;
+                                newRideStatus = 'Accepted';
+                                
+                                await apiFetch(`/drivers/update/${fallbackDriver.driver_id}/`, {
+                                    method: 'PUT',
+                                    body: {
+                                        driver_name: fallbackDriver.driver_name,
+                                        email: fallbackDriver.email,
+                                        phone: fallbackDriver.phone,
+                                        license_number: fallbackDriver.license_number,
+                                        experience: fallbackDriver.experience,
+                                        availability: 'Busy'
+                                    }
+                                });
+                            }
+                        }
+                    } else {
+                        // No driver pre-selected, look for any available driver
+                        const availableDriver = drivers.find(d => d.availability === 'Available');
+                        if (availableDriver) {
+                            driverName = availableDriver.driver_name;
+                            newRideStatus = 'Accepted';
+                            
+                            await apiFetch(`/drivers/update/${availableDriver.driver_id}/`, {
+                                method: 'PUT',
+                                body: {
+                                    driver_name: availableDriver.driver_name,
+                                    email: availableDriver.email,
+                                    phone: availableDriver.phone,
+                                    license_number: availableDriver.license_number,
+                                    experience: availableDriver.experience,
+                                    availability: 'Busy'
+                                }
+                            });
+                        }
+                    }
+
+                    // Update booking details
+                    await apiFetch(`/bookings/update/${booking.booking_id}/`, {
+                        method: 'PUT',
+                        body: {
+                            customer_name: booking.customer_name,
+                            pickup_location: booking.pickup_location,
+                            drop_location: booking.drop_location,
+                            booking_date: booking.booking_date,
+                            fare: booking.fare,
+                            ride_status: newRideStatus,
+                            driver_name: driverName
+                        }
+                    });
+
+                    // 3. Clear session pending booking
+                    sessionStorage.removeItem('pendingBooking');
+                    
+                    showToast('Payment successful! Ride booked.', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'customer_dashboard.html';
+                    }, 1200);
+
+                } catch (error) {
+                    // Handled in apiFetch
+                }
+            });
+        });
+    </script>
+</body>
+</html>

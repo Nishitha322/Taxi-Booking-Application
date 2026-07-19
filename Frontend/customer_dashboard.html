@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard - CabGo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="navbar-container"></header>
+
+    <main class="container" style="max-width: 1300px;">
+        <h2 style="margin-bottom: 2rem;">Welcome back, <span class="gradient-text" id="cust-name">Customer</span>!</h2>
+
+        <!-- Active Ride Tracker Widget -->
+        <div class="card tracking-widget" id="active-tracker" style="display:none; margin-bottom: 2rem;">
+            <div class="tracking-header">
+                <div>
+                    <span class="badge badge-inprogress" id="tracker-header-badge">Ride In Progress</span>
+                    <h3 style="margin-top:0.5rem;" id="tracker-route">Route</h3>
+                </div>
+                <div>
+                    <h3 style="color:var(--primary);" id="tracker-fare">₹0.00</h3>
+                </div>
+            </div>
+
+            <!-- Steps Progress Bar -->
+            <div class="tracking-steps">
+                <div class="step-node" id="step-requested">
+                    <div class="step-dot"></div>
+                    <div class="step-label">Requested</div>
+                </div>
+                <div class="step-node" id="step-accepted">
+                    <div class="step-dot"></div>
+                    <div class="step-label">Accepted</div>
+                </div>
+                <div class="step-node" id="step-inprogress">
+                    <div class="step-dot"></div>
+                    <div class="step-label">In Progress</div>
+                </div>
+                <div class="step-node" id="step-completed">
+                    <div class="step-dot"></div>
+                    <div class="step-label">Completed</div>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; border-top:1px solid var(--border-color); padding-top:1.5rem;">
+                <div>
+                    <p style="color:var(--text-muted); font-size:0.85rem;">Assigned Driver</p>
+                    <h4 id="tracker-driver" style="margin-top:0.25rem;">Searching for Driver...</h4>
+                </div>
+                <div id="tracker-actions">
+                    <button class="btn btn-danger" id="btn-cancel-ride">Cancel Ride</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="title">Total Booked Rides</span>
+                <span class="value highlight-sec" id="stat-total-rides">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="title">Completed Journeys</span>
+                <span class="value" id="stat-completed-rides" style="color:var(--success)">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="title">Active / Upcoming</span>
+                <span class="value" id="stat-upcoming-rides" style="color:var(--warning)">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="title">Total Spending</span>
+                <span class="value highlight" id="stat-spending">₹0.00</span>
+            </div>
+        </div>
+
+        <!-- Consolidated Booking Panel -->
+        <div style="display:grid; grid-template-columns: 1.1fr 0.9fr; gap:2rem; margin:2rem 0;" id="booking-section">
+            <!-- Booking Form Card -->
+            <div class="card">
+                <h3>Book a New Cab</h3>
+                <p style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Fill route details and select a cab from the list</p>
+
+                <form id="booking-form">
+                    <div class="form-group">
+                        <label for="pickup">Pickup Location</label>
+                        <input type="text" id="pickup" class="form-control" placeholder="e.g., Madhapur" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="drop">Drop Location</label>
+                        <input type="text" id="drop" class="form-control" placeholder="e.g., Gachibowli" required>
+                    </div>
+
+                    <!-- Cab Selection Fields -->
+                    <div class="form-group">
+                        <label>Selected Cab & Driver</label>
+                        <input type="text" id="display-selected-cab" class="form-control" style="border-color:var(--primary); background:rgba(255,255,255,0.02); font-weight:700;" value="Select a cab from the available list" readonly>
+                        <input type="hidden" id="selected-driver" value="">
+                        <input type="hidden" id="selected-rate" value="15">
+                        <input type="hidden" id="selected-type" value="Sedan">
+                    </div>
+
+                    <div id="booking-summary-fields" style="display:none; margin: 1rem 0; padding:1rem; border-radius:8px; border:1px dashed var(--border-color); background:rgba(255,255,255,0.01);">
+                        <div class="fare-row">
+                            <span>Distance Estimate</span>
+                            <span id="est-distance" style="font-weight:bold;">0 km</span>
+                        </div>
+                        <div class="fare-row">
+                            <span>Rate Per KM</span>
+                            <span id="est-rate" style="font-weight:bold;">₹15.00</span>
+                        </div>
+                        <div class="fare-row total" style="margin-top:0.5rem; border-top:1px solid rgba(255,255,255,0.05); padding-top:0.5rem;">
+                            <span>Total Estimated Fare</span>
+                            <span id="est-total">₹0.00</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;" id="btn-submit-booking" disabled>Select Cab to Book</button>
+                </form>
+            </div>
+
+            <!-- Available Cabs Grid -->
+            <div class="card" style="display:flex; flex-direction:column;">
+                <h3>Available Cabs Near You</h3>
+                <p style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Book immediately by choosing an active driver</p>
+                
+                <div id="available-cabs-list" style="display:flex; flex-direction:column; gap:1rem; overflow-y:auto; max-height:420px; flex:1;">
+                    <div style="text-align:center; padding: 2rem; color:var(--text-muted);">
+                        🔄 Loading active cabs...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Rides -->
+        <div class="card" style="margin-top: 2rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                <h3>Recent Bookings</h3>
+                <a href="ride_history.html" style="color:var(--secondary); text-decoration:none; font-weight:700; font-size:0.9rem;">View All History</a>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Date</th>
+                            <th>Route</th>
+                            <th>Driver</th>
+                            <th>Fare</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-bookings-rows">
+                        <tr>
+                            <td colspan="6" style="text-align:center; color:var(--text-muted);">No bookings found.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        const custUser = checkAuth(['customer']);
+
+        let distance = 0;
+        let totalFare = 0;
+        let selectedCabDriverName = "";
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!custUser) return;
+
+            document.getElementById('cust-name').textContent = custUser.full_name;
+
+            // Handle booking inputs changes
+            const pickupInput = document.getElementById('pickup');
+            const dropInput = document.getElementById('drop');
+            pickupInput.addEventListener('input', recalculateFare);
+            dropInput.addEventListener('input', recalculateFare);
+
+            // Load data
+            await refreshDashboard();
+
+            // Handle Booking form submit
+            document.getElementById('booking-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                if (!selectedCabDriverName) {
+                    showToast("Please choose a cab from the available list", "warning");
+                    return;
+                }
+
+                const body = {
+                    customer_name: custUser.full_name,
+                    pickup_location: pickupInput.value.trim(),
+                    drop_location: dropInput.value.trim(),
+                    booking_date: new Date().toISOString().split('T')[0],
+                    fare: totalFare,
+                    ride_status: 'Requested',
+                    driver_name: selectedCabDriverName
+                };
+
+                try {
+                    const response = await apiFetch('/bookings/add/', {
+                        method: 'POST',
+                        body
+                    });
+
+                    // Store pending booking in session storage and go to payment
+                    sessionStorage.setItem('pendingBooking', JSON.stringify(response));
+
+                    showToast("Booking initiated! Redirecting to payment...", "success");
+                    setTimeout(() => {
+                        window.location.href = 'payments.html';
+                    }, 1000);
+                } catch (err) {
+                    // handled
+                }
+            });
+        });
+
+        // Load dashboard stats, recent items, and available driver cards
+        async function refreshDashboard() {
+            try {
+                // Fetch bookings
+                const bookings = await apiFetch('/bookings/');
+                
+                // Filter customer's bookings
+                const myBookings = bookings.filter(b => b.customer_name === custUser.full_name);
+                
+                // Calculate Stats
+                const totalRides = myBookings.length;
+                const completedRides = myBookings.filter(b => b.ride_status === 'Completed').length;
+                const upcomingRides = myBookings.filter(b => ['Requested', 'Accepted', 'In Progress'].includes(b.ride_status)).length;
+                const spending = myBookings
+                    .filter(b => b.ride_status === 'Completed')
+                    .reduce((sum, b) => sum + b.fare, 0);
+
+                // Populate Stats
+                document.getElementById('stat-total-rides').textContent = totalRides;
+                document.getElementById('stat-completed-rides').textContent = completedRides;
+                document.getElementById('stat-upcoming-rides').textContent = upcomingRides;
+                document.getElementById('stat-spending').textContent = `₹${spending.toFixed(2)}`;
+
+                // Find if there's any active ride (latest non-finalized booking)
+                const activeRide = myBookings
+                    .filter(b => ['Requested', 'Accepted', 'In Progress'].includes(b.ride_status))
+                    .sort((a, b) => b.booking_id - a.booking_id)[0]; // get newest
+
+                const trackerWidget = document.getElementById('active-tracker');
+                const bookingSection = document.getElementById('booking-section');
+
+                if (activeRide) {
+                    trackerWidget.style.display = 'block';
+                    bookingSection.style.display = 'none'; // Hide booking while there's a ride in progress
+                    updateTrackerUI(activeRide);
+                } else {
+                    trackerWidget.style.display = 'none';
+                    bookingSection.style.display = 'grid'; // Show booking panel
+                    await loadAvailableCabs();
+                }
+
+                // Populate Recent Bookings Table
+                const recentRows = document.getElementById('recent-bookings-rows');
+                const recentList = myBookings.sort((a, b) => b.booking_id - a.booking_id).slice(0, 5);
+
+                if (recentList.length > 0) {
+                    recentRows.innerHTML = '';
+                    recentList.forEach(booking => {
+                        let rideStatusClass = 'badge-requested';
+                        if (booking.ride_status === 'Accepted') rideStatusClass = 'badge-accepted';
+                        if (booking.ride_status === 'In Progress') rideStatusClass = 'badge-inprogress';
+                        if (booking.ride_status === 'Completed') rideStatusClass = 'badge-completed';
+                        if (booking.ride_status === 'Cancelled') rideStatusClass = 'badge-cancelled';
+
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td><strong>#${booking.booking_id}</strong></td>
+                            <td>${booking.booking_date}</td>
+                            <td>${booking.pickup_location} ➔ ${booking.drop_location}</td>
+                            <td>${booking.driver_name || '<em style="color:var(--text-muted)">Unassigned</em>'}</td>
+                            <td style="font-weight:700;">₹${booking.fare}</td>
+                            <td><span class="badge ${rideStatusClass}">${booking.ride_status}</span></td>
+                        `;
+                        recentRows.appendChild(row);
+                    });
+                }
+
+            } catch (err) {
+                console.error("Dashboard refresh error:", err);
+            }
+        }
+
+        // Fetch drivers and vehicles, filter Available, and render cards
+        async function loadAvailableCabs() {
+            const listContainer = document.getElementById('available-cabs-list');
+            
+            try {
+                const [drivers, vehicles] = await Promise.all([
+                    apiFetch('/drivers/'),
+                    apiFetch('/vehicles/')
+                ]);
+
+                // Filter available drivers
+                const availableDrivers = drivers.filter(d => d.availability === 'Available');
+
+                if (availableDrivers.length === 0) {
+                    listContainer.innerHTML = `
+                        <div style="text-align:center; padding:3rem; color:var(--text-muted);">
+                            📭 No cabs available nearby at the moment. All drivers are offline or busy.
+                        </div>
+                    `;
+                    return;
+                }
+
+                listContainer.innerHTML = '';
+                availableDrivers.forEach(driver => {
+                    // Find vehicle for this driver
+                    const vehicle = vehicles.find(v => v.driver_name === driver.driver_name) || {
+                        model: 'Standard Car',
+                        vehicle_number: 'N/A',
+                        vehicle_type: 'Sedan',
+                        seating_capacity: 4
+                    };
+
+                    // Rate lookup
+                    let rate = 15; // default Sedan
+                    if (vehicle.vehicle_type === 'Hatchback') rate = 10;
+                    if (vehicle.vehicle_type === 'SUV') rate = 22;
+                    if (vehicle.vehicle_type === 'Auto') rate = 8;
+                    if (vehicle.vehicle_type === 'Bike') rate = 5;
+                    if (vehicle.vehicle_type === 'Luxury') rate = 40;
+
+                    const card = document.createElement('div');
+                    card.className = 'vehicle-card';
+                    card.style.display = 'flex';
+                    card.style.justifyContent = 'space-between';
+                    card.style.alignItems = 'center';
+                    card.style.textAlign = 'left';
+                    card.style.padding = '1.2rem';
+                    card.style.marginBottom = '0.5rem';
+                    card.setAttribute('data-driver', driver.driver_name);
+                    card.setAttribute('data-rate', rate);
+                    card.setAttribute('data-type', vehicle.vehicle_type);
+                    card.setAttribute('data-model', vehicle.model);
+
+                    card.innerHTML = `
+                        <div>
+                            <strong style="font-size:1.1rem; color:var(--text-main);">${vehicle.model}</strong>
+                            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">
+                                Driver: <strong>${driver.driver_name}</strong> (${driver.experience} Yrs Exp)
+                            </div>
+                            <div style="font-size:0.8rem; color:var(--secondary); font-weight:bold; margin-top:0.2rem;">
+                                Plate: ${vehicle.vehicle_number} | Capacity: ${vehicle.seating_capacity}
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <span class="badge badge-available">${vehicle.vehicle_type}</span>
+                            <div style="font-weight:800; font-size:1.1rem; color:var(--primary); margin-top:0.4rem;">₹${rate}/km</div>
+                        </div>
+                    `;
+
+                    card.addEventListener('click', () => {
+                        // Mark active card selection
+                        document.querySelectorAll('#available-cabs-list .vehicle-card').forEach(c => c.classList.remove('selected'));
+                        card.classList.add('selected');
+
+                        selectedCabDriverName = driver.driver_name;
+                        document.getElementById('selected-driver').value = driver.driver_name;
+                        document.getElementById('selected-rate').value = rate;
+                        document.getElementById('selected-type').value = vehicle.vehicle_type;
+
+                        document.getElementById('display-selected-cab').value = `${vehicle.model} - Driver: ${driver.driver_name}`;
+                        
+                        // Enable button
+                        const submitBtn = document.getElementById('btn-submit-booking');
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = `Book ${vehicle.model} Now`;
+
+                        recalculateFare();
+                    });
+
+                    listContainer.appendChild(card);
+                });
+
+            } catch (err) {
+                listContainer.innerHTML = `<div style="text-align:center; color:var(--danger); padding:2rem;">Failed to fetch available cabs.</div>`;
+            }
+        }
+
+        // Live calculation logic
+        function recalculateFare() {
+            const pickup = document.getElementById('pickup').value.trim();
+            const drop = document.getElementById('drop').value.trim();
+            const rate = parseFloat(document.getElementById('selected-rate').value);
+            
+            const summaryBox = document.getElementById('booking-summary-fields');
+
+            if (!pickup || !drop || !selectedCabDriverName) {
+                summaryBox.style.display = 'none';
+                return;
+            }
+
+            const combinedLength = pickup.length + drop.length;
+            distance = (combinedLength % 20) + 5; // 5 to 24 km
+            totalFare = 50 + Math.round(distance * rate); // Base ₹50 + (dist * rate)
+
+            document.getElementById('est-distance').textContent = `${distance} km`;
+            document.getElementById('est-rate').textContent = `₹${rate.toFixed(2)}/km`;
+            document.getElementById('est-total').textContent = `₹${totalFare.toFixed(2)}`;
+            summaryBox.style.display = 'block';
+        }
+
+        function updateTrackerUI(ride) {
+            document.getElementById('tracker-route').textContent = `${ride.pickup_location} ➔ ${ride.drop_location}`;
+            document.getElementById('tracker-fare').textContent = `₹${ride.fare.toFixed(2)}`;
+            
+            const driverText = document.getElementById('tracker-driver');
+            const cancelBtn = document.getElementById('btn-cancel-ride');
+            
+            if (ride.driver_name) {
+                driverText.textContent = `${ride.driver_name}`;
+            } else {
+                driverText.textContent = 'Searching for nearby drivers...';
+            }
+
+            // Steps Progress
+            const steps = ['requested', 'accepted', 'inprogress', 'completed'];
+            const currentStatus = ride.ride_status.toLowerCase().replace(' ', '');
+
+            steps.forEach(step => {
+                const el = document.getElementById(`step-${step}`);
+                el.classList.remove('active', 'completed');
+            });
+
+            if (currentStatus === 'cancelled') {
+                document.getElementById('tracker-header-badge').className = 'badge badge-cancelled';
+                document.getElementById('tracker-header-badge').textContent = 'Ride Cancelled';
+                document.getElementById('tracker-actions').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('tracker-actions').style.display = 'block';
+            document.getElementById('tracker-header-badge').className = `badge badge-${currentStatus}`;
+            document.getElementById('tracker-header-badge').textContent = `Ride ${ride.ride_status}`;
+
+            let currentIndex = steps.indexOf(currentStatus);
+            if (currentIndex === -1) currentIndex = 0;
+
+            for (let i = 0; i < steps.length; i++) {
+                const el = document.getElementById(`step-${steps[i]}`);
+                if (i < currentIndex) {
+                    el.classList.add('completed');
+                } else if (i === currentIndex) {
+                    el.classList.add('active');
+                }
+            }
+
+            // Cancel trigger
+            if (ride.ride_status === 'Requested' || ride.ride_status === 'Accepted') {
+                cancelBtn.style.display = 'inline-block';
+                cancelBtn.onclick = async () => {
+                    if (confirm("Are you sure you want to cancel this ride request?")) {
+                        try {
+                            if (ride.driver_name) {
+                                const drivers = await apiFetch('/drivers/');
+                                const driverObj = drivers.find(d => d.driver_name === ride.driver_name);
+                                if (driverObj) {
+                                    await apiFetch(`/drivers/update/${driverObj.driver_id}/`, {
+                                        method: 'PUT',
+                                        body: {
+                                            driver_name: driverObj.driver_name,
+                                            email: driverObj.email,
+                                            phone: driverObj.phone,
+                                            license_number: driverObj.license_number,
+                                            experience: driverObj.experience,
+                                            availability: 'Available'
+                                        }
+                                    });
+                                }
+                            }
+
+                            await apiFetch(`/bookings/update/${ride.booking_id}/`, {
+                                method: 'PUT',
+                                body: {
+                                    customer_name: ride.customer_name,
+                                    pickup_location: ride.pickup_location,
+                                    drop_location: ride.drop_location,
+                                    booking_date: ride.booking_date,
+                                    fare: ride.fare,
+                                    ride_status: 'Cancelled',
+                                    driver_name: ride.driver_name
+                                }
+                            });
+
+                            showToast("Ride request cancelled successfully", "warning");
+                            await refreshDashboard();
+                        } catch (err) {
+                            showToast("Could not cancel ride request", "danger");
+                        }
+                    }
+                };
+            } else {
+                cancelBtn.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

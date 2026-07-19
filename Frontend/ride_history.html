@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ride History - CabGo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="navbar-container"></header>
+
+    <main class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem;">
+            <h2>Your <span class="gradient-text">Ride History</span></h2>
+            <a href="booking.html" class="btn btn-primary btn-outline">Book Another Ride</a>
+        </div>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Date</th>
+                            <th>Route (Pickup ➔ Drop)</th>
+                            <th>Driver</th>
+                            <th>Fare</th>
+                            <th>Ride Status</th>
+                            <th>Payment Status</th>
+                            <th>Transaction Reference</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-rows">
+                        <tr>
+                            <td colspan="8" style="text-align:center; color:var(--text-muted);">Loading your ride history...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        const user = checkAuth(['customer']);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!user) return;
+
+            const rowsContainer = document.getElementById('history-rows');
+
+            try {
+                // Fetch bookings and payments in parallel
+                const [bookings, payments] = await Promise.all([
+                    apiFetch('/bookings/'),
+                    apiFetch('/payments/')
+                ]);
+
+                // Filter bookings belonging to this customer
+                const customerBookings = bookings.filter(b => b.customer_name === user.full_name);
+                
+                // Sort bookings by ID descending (newest first)
+                customerBookings.sort((a, b) => b.booking_id - a.booking_id);
+
+                if (customerBookings.length === 0) {
+                    rowsContainer.innerHTML = `
+                        <tr>
+                            <td colspan="8" style="text-align:center; padding: 3rem; color:var(--text-muted);">
+                                🚗 You haven't booked any rides yet.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                // Render rows
+                rowsContainer.innerHTML = '';
+                customerBookings.forEach(booking => {
+                    // Find payment for this booking
+                    const payment = payments.find(p => p.booking_id === booking.booking_id);
+                    
+                    let payStatusHTML = `<span class="badge badge-offline">Pending</span>`;
+                    let txnRef = 'N/A';
+                    
+                    if (payment) {
+                        const statusClass = payment.payment_status === 'Success' ? 'badge-completed' : 'badge-cancelled';
+                        payStatusHTML = `<span class="badge ${statusClass}">${payment.payment_status}</span>`;
+                        txnRef = `${payment.payment_method} (${payment.transaction_id})`;
+                    }
+
+                    // Ride Status Badge
+                    let rideStatusClass = 'badge-requested';
+                    if (booking.ride_status === 'Accepted') rideStatusClass = 'badge-accepted';
+                    if (booking.ride_status === 'In Progress') rideStatusClass = 'badge-inprogress';
+                    if (booking.ride_status === 'Completed') rideStatusClass = 'badge-completed';
+                    if (booking.ride_status === 'Cancelled') rideStatusClass = 'badge-cancelled';
+
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><strong>#${booking.booking_id}</strong></td>
+                        <td>${booking.booking_date}</td>
+                        <td>
+                            <span style="font-weight:600;">${booking.pickup_location}</span> 
+                            <span style="color:var(--primary); font-weight:bold;">➔</span> 
+                            <span style="font-weight:600;">${booking.drop_location}</span>
+                        </td>
+                        <td>${booking.driver_name || '<em style="color:var(--text-muted)">Unassigned</em>'}</td>
+                        <td style="font-weight:700; color:var(--primary);">₹${booking.fare.toFixed(2)}</td>
+                        <td><span class="badge ${rideStatusClass}">${booking.ride_status}</span></td>
+                        <td>${payStatusHTML}</td>
+                        <td style="font-family:monospace; font-size:0.8rem; color:var(--text-muted);">${txnRef}</td>
+                    `;
+                    rowsContainer.appendChild(row);
+                });
+
+            } catch (err) {
+                rowsContainer.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align:center; color:var(--danger); padding: 2rem;">
+                            Failed to load history data. Please check connection.
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

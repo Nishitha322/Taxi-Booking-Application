@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - CabGo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="navbar-container"></header>
+
+    <div class="auth-wrapper">
+        <div class="card auth-card">
+            <div class="auth-header">
+                <h2>Welcome Back</h2>
+                <p>Access your CabGo control center</p>
+            </div>
+
+            <!-- Role Selector -->
+            <div class="role-selector">
+                <button type="button" class="role-btn active" data-role="customer">Customer</button>
+                <button type="button" class="role-btn" data-role="driver">Driver</button>
+                <button type="button" class="role-btn" data-role="admin">Admin</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form">
+                <input type="hidden" id="selected-role" value="customer">
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" class="form-control" placeholder="enter your email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+                </div>
+
+                <div id="admin-notice" style="display:none; margin-bottom: 1.5rem; font-size: 0.8rem; color: var(--secondary); background: rgba(6,182,212,0.05); padding: 0.8rem; border-radius: 6px; border: 1px solid rgba(6,182,212,0.2);">
+                    💡 <strong>Demo Admin credentials:</strong><br>
+                    Email: <code>admin@taxi.com</code><br>
+                    Password: <code>admin123</code>
+                </div>
+
+                <div id="driver-notice" style="display:none; margin-bottom: 1.5rem; font-size: 0.8rem; color: var(--primary); background: rgba(245,158,11,0.05); padding: 0.8rem; border-radius: 6px; border: 1px solid rgba(245,158,11,0.2);">
+                    💡 <strong>Demo Driver credentials:</strong><br>
+                    Email: <code>ramesh@gmail.com</code><br>
+                    Password: <code>driver123</code> (default)
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Sign In</button>
+            </form>
+
+            <div class="auth-footer">
+                Don't have an account? <a href="register.html">Sign Up Now</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const roleButtons = document.querySelectorAll('.role-btn');
+            const roleInput = document.getElementById('selected-role');
+            const adminNotice = document.getElementById('admin-notice');
+            const driverNotice = document.getElementById('driver-notice');
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+
+            // Handle Role Selection
+            roleButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    roleButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    
+                    const role = btn.getAttribute('data-role');
+                    roleInput.value = role;
+
+                    // Display helper notices for testing
+                    if (role === 'admin') {
+                        adminNotice.style.display = 'block';
+                        driverNotice.style.display = 'none';
+                        emailInput.value = 'admin@taxi.com';
+                        passwordInput.value = 'admin123';
+                    } else if (role === 'driver') {
+                        adminNotice.style.display = 'none';
+                        driverNotice.style.display = 'block';
+                        emailInput.value = 'ramesh@gmail.com';
+                        passwordInput.value = 'driver123';
+                    } else {
+                        adminNotice.style.display = 'none';
+                        driverNotice.style.display = 'none';
+                        emailInput.value = 'rahul@gmail.com';
+                        passwordInput.value = 'rahul123';
+                    }
+                });
+            });
+
+            // Set default test values
+            emailInput.value = 'rahul@gmail.com';
+            passwordInput.value = 'rahul123';
+
+            // Handle Submit
+            const form = document.getElementById('login-form');
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const role = roleInput.value;
+                const email = emailInput.value;
+                const password = passwordInput.value;
+
+                try {
+                    const response = await apiFetch('/api/login/', {
+                        method: 'POST',
+                        body: { role, email, password }
+                    });
+
+                    // Store user details and role in sessionStorage/localStorage
+                    setCurrentUser(response.user, response.role);
+                    showToast('Logged in successfully!', 'success');
+
+                    // Redirect based on role
+                    setTimeout(() => {
+                        if (response.role === 'customer') {
+                            window.location.href = 'customer_dashboard.html';
+                        } else if (response.role === 'driver') {
+                            window.location.href = 'driver_dashboard.html';
+                        } else if (response.role === 'admin') {
+                            window.location.href = 'admin_dashboard.html';
+                        }
+                    }, 1000);
+
+                } catch (error) {
+                    // Toast error handled in apiFetch
+                }
+            });
+        });
+    </script>
+</body>
+</html>

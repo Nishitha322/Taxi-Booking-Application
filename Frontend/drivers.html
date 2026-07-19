@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Profile - CabGo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="navbar-container"></header>
+
+    <main class="container">
+        <h2 class="section-title" style="text-align:left; margin-bottom: 2rem;">Driver <span class="gradient-text">Profile & Vehicle</span></h2>
+
+        <div class="booking-container">
+            <!-- Driver Profile Details -->
+            <div class="card">
+                <h3>Driver Information</h3>
+                <p style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Update your status and profile details</p>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem; background:rgba(255,255,255,0.02); padding:1rem; border-radius:10px; border:1px solid var(--border-color);">
+                    <div>
+                        <span style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase;">Availability Status</span>
+                        <h4 id="current-status" style="margin-top:0.25rem;">Loading...</h4>
+                    </div>
+                    <div>
+                        <select id="status-toggle" class="form-control" style="width:160px; font-weight:700;">
+                            <option value="Available">Available</option>
+                            <option value="Busy">Busy</option>
+                            <option value="Offline">Offline</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="fare-estimate-container" style="border:none; padding:0; margin:0;">
+                    <div class="fare-row">
+                        <span>Full Name</span>
+                        <strong id="driver-name">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>Email Address</span>
+                        <strong id="driver-email">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>Phone Number</span>
+                        <strong id="driver-phone">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>License Number</span>
+                        <strong id="driver-license">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>Years of Experience</span>
+                        <strong id="driver-experience">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>Rating</span>
+                        <strong style="color:var(--primary);">⭐️ 4.9 / 5.0 (Mock)</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vehicle Details -->
+            <div class="card" style="height:fit-content;">
+                <h3>Assigned Vehicle</h3>
+                <p style="color:var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Vehicle linked to your profile</p>
+
+                <div id="no-vehicle-message" style="display:none; text-align:center; padding:2rem; color:var(--text-muted);">
+                    ⚠️ No vehicle associated with your name. Contact administration.
+                </div>
+
+                <div id="vehicle-details-card" class="fare-estimate-container" style="border:none; padding:0; margin:0;">
+                    <div class="fare-row">
+                        <span>Vehicle Model</span>
+                        <strong id="vehicle-model">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>Vehicle Type</span>
+                        <strong id="vehicle-type">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>License Plate</span>
+                        <strong id="vehicle-number" style="color:var(--secondary)">--</strong>
+                    </div>
+                    <div class="fare-row">
+                        <span>Seating Capacity</span>
+                        <strong id="vehicle-capacity">--</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        // Restrict to Drivers
+        const driverUser = checkAuth(['driver']);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!driverUser) return;
+
+            const nameEl = document.getElementById('driver-name');
+            const emailEl = document.getElementById('driver-email');
+            const phoneEl = document.getElementById('driver-phone');
+            const licenseEl = document.getElementById('driver-license');
+            const expEl = document.getElementById('driver-experience');
+            const statusEl = document.getElementById('current-status');
+            const statusSelect = document.getElementById('status-toggle');
+
+            // Vehicle elements
+            const vehModel = document.getElementById('vehicle-model');
+            const vehType = document.getElementById('vehicle-type');
+            const vehNumber = document.getElementById('vehicle-number');
+            const vehCapacity = document.getElementById('vehicle-capacity');
+            const vehicleCard = document.getElementById('vehicle-details-card');
+            const noVehicleMsg = document.getElementById('no-vehicle-message');
+
+            // 1. Populate Driver Data
+            nameEl.textContent = driverUser.driver_name;
+            emailEl.textContent = driverUser.email;
+            phoneEl.textContent = driverUser.phone;
+            licenseEl.textContent = driverUser.license_number;
+            expEl.textContent = `${driverUser.experience} Years`;
+            
+            // Set availability
+            statusSelect.value = driverUser.availability;
+            updateStatusBadge(driverUser.availability);
+
+            // 2. Fetch Vehicle Data for this driver
+            try {
+                const vehicles = await apiFetch('/vehicles/');
+                // Find vehicle belonging to driver_name
+                const vehicle = vehicles.find(v => v.driver_name === driverUser.driver_name);
+                
+                if (vehicle) {
+                    vehModel.textContent = vehicle.model;
+                    vehType.textContent = vehicle.vehicle_type;
+                    vehNumber.textContent = vehicle.vehicle_number;
+                    vehCapacity.textContent = `${vehicle.seating_capacity} passengers`;
+                    vehicleCard.style.display = 'block';
+                    noVehicleMsg.style.display = 'none';
+                } else {
+                    vehicleCard.style.display = 'none';
+                    noVehicleMsg.style.display = 'block';
+                }
+            } catch (err) {
+                console.error("Error loading vehicle", err);
+            }
+
+            // 3. Handle availability update
+            statusSelect.addEventListener('change', async () => {
+                const newStatus = statusSelect.value;
+                try {
+                    const updatedDriver = await apiFetch(`/drivers/update/${driverUser.driver_id}/`, {
+                        method: 'PUT',
+                        body: {
+                            driver_name: driverUser.driver_name,
+                            email: driverUser.email,
+                            phone: driverUser.phone,
+                            license_number: driverUser.license_number,
+                            experience: driverUser.experience,
+                            availability: newStatus
+                        }
+                    });
+
+                    // Update session user availability
+                    driverUser.availability = newStatus;
+                    setCurrentUser(driverUser, 'driver');
+                    
+                    updateStatusBadge(newStatus);
+                    showToast(`Availability updated to: ${newStatus}`, 'success');
+                } catch (error) {
+                    // Reset selector on failure
+                    statusSelect.value = driverUser.availability;
+                }
+            });
+
+            function updateStatusBadge(status) {
+                let badgeClass = 'badge-available';
+                if (status === 'Busy') badgeClass = 'badge-busy';
+                if (status === 'Offline') badgeClass = 'badge-offline';
+                
+                statusEl.innerHTML = `<span class="badge ${badgeClass}">${status}</span>`;
+            }
+        });
+    </script>
+</body>
+</html>
